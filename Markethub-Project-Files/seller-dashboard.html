@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Seller Dashboard — MarketHub</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container header">
+        <div class="brand">
+            <div class="logo">MH</div>
+            <div>
+                <div style="font-weight:800;color:#024b6b" id="sellerBrand">Seller Dashboard</div>
+                <div style="font-size:12px;color:var(--muted)">Manage your inventory & sales</div>
+            </div>
+        </div>
+        <div class="nav">
+            <div id="seller-welcome" style="color:var(--muted)"></div>
+            <button id="logoutBtn" class="btn btn-outline">Logout</button>
+        </div>
+    </div>
+
+    <div class="container app">
+        <aside class="sidebar">
+            <div class="side-brand">
+                <div class="logo" style="width:44px;height:44px">SE</div>
+                <div>
+                    <div style="font-weight:800">Your Panel</div>
+                    <div style="font-size:12px;color:var(--muted)">MarketHub Seller</div>
+                </div>
+            </div>
+
+            <div class="side-menu">
+                <button class="active" data-view="dashboard">📊 Dashboard</button>
+                <button data-view="products">📦 My Products</button>
+                <button data-view="orders">🛒 My Orders</button>
+                <button data-view="sales">📈 Sales Report</button>
+            </div>
+
+            <div style="margin-top:18px;color:var(--muted);font-size:13px">Signed in as: <strong id="sellerEmail"></strong></div>
+        </aside>
+
+        <main class="main">
+            <div class="top-row">
+                <h2 id="mainTitle">Dashboard</h2>
+                <button id="addProductQuick" class="btn btn-primary">+ Add New Product</button>
+            </div>
+
+            <div id="view-dashboard" class="view">
+                <div class="kpi">
+                    <div class="card kpi-item">
+                        <div style="font-size:13px;color:var(--muted)">Total Revenue</div>
+                        <div style="font-size:20px;font-weight:800" id="statRevenue">$0</div>
+                    </div>
+                    <div class="card kpi-item">
+                        <div style="font-size:13px;color:var(--muted)">Products Listed</div>
+                        <div style="font-size:20px;font-weight:800" id="statProducts">0</div>
+                    </div>
+                    <div class="card kpi-item">
+                        <div style="font-size:13px;color:var(--muted)">Total Orders</div>
+                        <div style="font-size:20px;font-weight:800" id="statOrders">0</div>
+                    </div>
+                    <div class="card kpi-item">
+                        <div style="font-size:13px;color:var(--muted)">Pending Shipment</div>
+                        <div style="font-size:20px;font-weight:800" id="statPending">0</div>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 420px;gap:18px;margin-top:18px;align-items:start">
+                    <div class="card">
+                        <h3 style="margin-bottom:8px">Recent Orders</h3>
+                        <table class="table" id="recentOrdersTable">
+                            <thead><tr><th>Order</th><th>Total</th><th>Status</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom:8px">Product Status Breakdown</h3>
+                        <canvas id="statusChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-products" class="view" style="display:none">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <h3>My Products</h3>
+                    <div>
+                        <button class="btn btn-outline" id="refreshProducts">Refresh</button>
+                        <button class="btn btn-primary" id="openAddProduct">Add New Product</button>
+                    </div>
+                </div>
+                <div class="product-grid" id="productsGrid" style="margin-top:14px"></div>
+            </div>
+
+            <div id="view-orders" class="view" style="display:none">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <h3>Orders I've Received</h3>
+                    <div class="small" style="color:var(--muted)">Update status & manage shipments</div>
+                </div>
+
+                <table class="table" id="ordersTable">
+                    <thead><tr><th>Order Id</th><th>User</th><th>Item(s)</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="view-sales" class="view" style="display:none">
+                <h3>Sales Report</h3>
+                <div class="card">
+                    <h4>Revenue over time</h4>
+                    <canvas id="salesChart" height="220"></canvas>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="productModal">
+        <div class="modal-card">
+            <h3 id="modalTitle">Add Product</h3>
+            <div class="form-row">
+                <input id="pname" class="input" placeholder="Product name">
+                <input id="pprice" class="input" placeholder="Price" type="number" step="0.01">
+                <input id="pcategory" class="input" placeholder="Category">
+                <input id="pstock" class="input" placeholder="Stock" type="number">
+                <input id="pimg" class="input" placeholder="Image URL">
+                <textarea id="pdesc" class="input" placeholder="Short description" style="height:90px"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <button class="btn btn-outline" id="closeModal">Cancel</button>
+                <button class="btn btn-primary" id="saveProduct">Save</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+// Seller Dashboard Logic
+(function(){
+    // keys
+    const USERS_KEY='mh_users', PRODUCTS_KEY='mh_products', ORDERS_KEY='mh_orders', CURR_KEY='mh_currentUser';
+
+    // auth guard
+    const current = localStorage.getItem(CURR_KEY);
+    if (!current) { window.location.href = 'seller-login.html'; return; }
+    let currentUser = JSON.parse(current || '{}');
+    if (currentUser.role !== 'seller' || currentUser.status !== 'approved') { 
+        window.location.href = 'seller-login.html'; 
+        return; 
+    }
+    document.getElementById('sellerEmail').textContent = currentUser.email;
+    document.getElementById('sellerBrand').textContent = currentUser.name;
+    document.getElementById('seller-welcome').textContent = `Hello, ${currentUser.name}`;
+    const sellerId = currentUser.id;
+
+    // Util: load & save
+    function getProducts(){ return JSON.parse(localStorage.getItem(PRODUCTS_KEY) || '[]') }
+    function saveProducts(a){ localStorage.setItem(PRODUCTS_KEY, JSON.stringify(a)) }
+    function getOrders(){ return JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]') }
+    function saveOrders(a){ localStorage.setItem(ORDERS_KEY, JSON.stringify(a)) }
+
+    // FILTERS
+    function getMyProducts(){ return getProducts().filter(p => p.sellerId === sellerId); }
+    function getMyOrders(){
+        const allOrders = getOrders();
+        // Filter orders that contain at least one product sold by this seller
+        return allOrders.filter(o => o.products.some(p => p.sellerId === sellerId));
+    }
+    
+    // View Management (same as admin-dashboard)
+    const menuButtons = document.querySelectorAll('.side-menu button');
+    const views = document.querySelectorAll('.view');
+    menuButtons.forEach(btn => {
+        btn.addEventListener('click', ()=>{
+            menuButtons.forEach(b=>b.classList.remove('active'));
+            btn.classList.add('active');
+            const view = btn.dataset.view;
+            document.getElementById('mainTitle').textContent = btn.textContent.split(' ')[1] || btn.textContent;
+            views.forEach(v=>v.style.display = v.id === `view-${view}` ? 'block': 'none');
+            // on view change, refresh data if needed
+            if (view === 'products') renderProducts();
+            if (view === 'orders') renderOrders();
+            if (view === 'sales') renderSales();
+        });
+    });
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', ()=>{
+        localStorage.removeItem(CURR_KEY);
+        window.location.href = 'landing.html';
+    });
+
+    // 1. Stats
+    function computeStats(){
+        const myProducts = getMyProducts();
+        const myOrders = getMyOrders();
+
+        let totalRevenue = 0;
+        let pendingShipment = 0;
+        
+        myOrders.forEach(order => {
+            // Only count items in the order sold by this seller
+            const sellerItems = order.products.filter(item => item.sellerId === sellerId);
+            const orderRevenue = sellerItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            totalRevenue += orderRevenue;
+            
+            // Simplified logic: if the order status is Processing, we count it as pending for the seller
+            if (order.status === 'Processing') {
+                pendingShipment += 1; 
+            }
+        });
+
+        document.getElementById('statRevenue').textContent = `$${totalRevenue.toFixed(2)}`;
+        document.getElementById('statProducts').textContent = myProducts.length;
+        document.getElementById('statOrders').textContent = myOrders.length;
+        document.getElementById('statPending').textContent = pendingShipment;
+        
+        // recent orders
+        const tbody = document.querySelector('#recentOrdersTable tbody'); tbody.innerHTML='';
+        myOrders.slice().sort((a,b)=> new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5).forEach(o=>{
+            const orderRevenue = o.products.filter(item => item.sellerId === sellerId).reduce((sum, item) => sum + item.price * item.quantity, 0);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${o.id.slice(0,6)}...</td><td>$${orderRevenue.toFixed(2)}</td><td>${o.status}</td>`;
+            tbody.appendChild(tr);
+        });
+        
+        // Status Chart (only for seller's orders)
+        const statusCounts = {};
+        myOrders.forEach(o=> statusCounts[o.status] = (statusCounts[o.status]||0)+1);
+        const stLabels = Object.keys(statusCounts);
+        const stData = stLabels.map(k=>statusCounts[k]);
+        const ctx2 = document.getElementById('statusChart').getContext('2d');
+        if (window.statusChart) window.statusChart.destroy();
+        window.statusChart = new Chart(ctx2, {
+            type:'doughnut',
+            data:{ labels: stLabels, datasets:[{data:stData}]},
+            options:{plugins:{legend:{position:'right'}}}
+        });
+    }
+
+    // 2. Products (CRUD for seller's own products)
+    function renderProducts(){
+        const grid = document.getElementById('productsGrid'); grid.innerHTML='';
+        const products = getMyProducts(); // Only show seller's products
+        // ... (Product rendering logic, identical to admin-dashboard, but uses getMyProducts) ...
+        products.forEach(p=>{
+            const card = document.createElement('div'); card.className='product';
+            card.innerHTML = `
+                <img src="${p.imageUrl}" alt="${p.name}">
+                <div style="font-weight:700">${p.name}</div>
+                <div style="color:var(--muted);font-size:13px">${p.category} · ${p.stock} in stock</div>
+                <div style="margin-top:auto;display:flex;gap:8px;align-items:center">
+                    <div style="font-weight:800;font-size:16px">$${(p.price||0).toFixed(2)}</div>
+                    <div class="right">
+                        <button class="action-btn" onclick="editProduct('${p.id}')">✏️</button>
+                        <button class="action-btn" onclick="deleteProduct('${p.id}')">🗑️</button>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+    
+    // 3. Orders (Orders containing my products)
+    function renderOrders(){
+        const tbody = document.querySelector('#ordersTable tbody'); tbody.innerHTML='';
+        const myOrders = getMyOrders();
+        const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+        
+        myOrders.slice().sort((a,b)=> new Date(b.createdAt)-new Date(a.createdAt)).forEach(o=>{
+            const user = users.find(u=>u.id===o.userId) || {name:'Guest'};
+            // Only show items in the order sold by this seller
+            const sellerItems = o.products.filter(i=>i.sellerId===sellerId);
+            const itemsList = sellerItems.map(i=>`${i.name}×${i.quantity}`).join(', ');
+            const orderTotal = sellerItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${o.id.slice(0,6)}...</td><td>${user.name}</td><td>${itemsList}</td><td>$${orderTotal.toFixed(2)}</td>
+                <td>
+                    <select data-id="${o.id}" class="statusSelect">
+                        <option ${o.status==='Pending'?'selected':''}>Pending</option>
+                        <option ${o.status==='Processing'?'selected':''}>Processing</option>
+                        <option ${o.status==='Shipped'?'selected':''}>Shipped</option>
+                        <option ${o.status==='Delivered'?'selected':''}>Delivered</option>
+                        <option ${o.status==='Returned'?'selected':''}>Returned</option>
+                        <option ${o.status==='Refunded'?'selected':''}>Refunded</option>
+                    </select>
+                </td>
+                <td><button class="action-btn btn-outline" data-refund="${o.id}">Refund</button></td>`;
+            tbody.appendChild(tr);
+        });
+        
+        // Attach listeners for status change (only impacts the status of the entire order)
+        document.querySelectorAll('.statusSelect').forEach(s=>{
+            s.addEventListener('change', (e)=> {
+                const id = e.target.dataset.id;
+                const val = e.target.value;
+                const orders = getOrders().map(o => o.id === id ? {...o, status:val} : o);
+                saveOrders(orders); computeStats(); renderOrders(); alert('Order status updated');
+            });
+        });
+        // Refund button is for demonstration, actual logic is complex (multi-seller order)
+        document.querySelectorAll('button[data-refund]').forEach(b=>{
+            b.addEventListener('click', (e)=>{
+                alert('Refund action initiated. This would typically be handled by the Admin for multi-seller orders.');
+            });
+        });
+    }
+
+    // 4. Sales Report
+    function renderSales(){
+        const myOrders = getMyOrders();
+        // ... (Chart.js logic, similar to admin-dashboard, filtering for seller's revenue) ...
+        const days = [];
+        for (let i=13;i>=0;i--){
+          const d = new Date(); d.setDate(d.getDate()-i);
+          days.push(d.toISOString().slice(0,10));
+        }
+        const salesByDay = days.map(day=>{
+          return myOrders.filter(o=> o.createdAt.slice(0,10)===day).reduce((s,o)=>{
+              // Only sum revenue from seller's items
+              const sellerRevenue = o.products.filter(item => item.sellerId === sellerId).reduce((sum, item) => sum + item.price * item.quantity, 0);
+              return s + sellerRevenue;
+          },0);
+        });
+
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        if (window.salesChart) window.salesChart.destroy();
+        window.salesChart = new Chart(ctx, {
+          type:'line',
+          data:{ labels: days.map(d=>d.slice(5)), datasets:[{label:'Sales', data: salesByDay, fill:true, tension:0.3, borderWidth:2}]},
+          options:{plugins:{legend:{display:false}}}
+        });
+    }
+    
+    // 5. Product Modal Functions (CRUD)
+    let editingId = null;
+    const modal = document.getElementById('productModal');
+
+    window.editProduct = function(id){
+        const p = getMyProducts().find(x=>x.id===id);
+        if (!p) return alert('Product not found or not owned by you');
+        openProductModal(p);
+    }
+    window.deleteProduct = function(id){
+        if (!confirm('Delete this product?')) return;
+        let all = getProducts();
+        const arr = all.filter(p => p.id !== id);
+        saveProducts(arr); 
+        renderProducts(); computeStats(); alert('Deleted');
+    }
+
+    // Modal logic (reused from admin-dashboard but adds sellerId)
+    document.getElementById('openAddProduct').addEventListener('click', ()=> openProductModal());
+    document.getElementById('addProductQuick').addEventListener('click', ()=> openProductModal());
+    document.getElementById('closeModal').addEventListener('click', ()=> modal.classList.remove('show'));
+
+    function openProductModal(p){
+        editingId = p ? p.id : null;
+        document.getElementById('modalTitle').textContent = p ? 'Edit Product' : 'Add Product';
+        document.getElementById('pname').value = p ? p.name : '';
+        document.getElementById('pprice').value = p ? p.price : '';
+        document.getElementById('pcategory').value = p ? p.category : '';
+        document.getElementById('pstock').value = p ? p.stock : 10;
+        document.getElementById('pimg').value = p ? p.imageUrl : '';
+        document.getElementById('pdesc').value = p ? p.description : '';
+        modal.classList.add('show');
+    }
+
+    document.getElementById('saveProduct').addEventListener('click', ()=>{
+        const name = document.getElementById('pname').value.trim();
+        const price = parseFloat(document.getElementById('pprice').value) || 0;
+        const category = document.getElementById('pcategory').value.trim();
+        const stock = parseInt(document.getElementById('pstock').value) || 0;
+        const imageUrl = document.getElementById('pimg').value.trim() || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=1200&auto=format&fit=crop';
+        const description = document.getElementById('pdesc').value.trim();
+
+        if (!name || price <= 0){ alert('Enter valid name and price'); return; }
+        
+        let products = getProducts();
+        if (editingId){
+            products = products.map(p => p.id === editingId ? {...p, name, price, category, stock, imageUrl, description} : p);
+            saveProducts(products);
+            editingId = null;
+        } else {
+            const id = 'p_' + Math.random().toString(36).slice(2,9);
+            products.push({ id, name, price, category, stock, imageUrl, description, sellerId }); // Add sellerId
+            saveProducts(products);
+        }
+        modal.classList.remove('show');
+        renderProducts(); computeStats();
+    });
+    
+    // Initial render
+    computeStats();
+    renderProducts();
+    renderOrders();
+    renderSales();
+})();
+</script>
+</body>
+</html>

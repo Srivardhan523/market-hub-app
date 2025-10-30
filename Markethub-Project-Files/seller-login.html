@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Seller Login — MarketHub</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container header">
+    <div class="brand">
+      <div class="logo">MH</div>
+      <div>
+        <div style="font-weight:800;color:#024b6b">MarketHub</div>
+        <div style="font-size:12px;color:var(--muted)">Seller Access</div>
+      </div>
+    </div>
+    <div class="nav">
+      <a href="landing.html">Home</a>
+      <a href="user-login.html">Buyer Login</a>
+      <a href="#">Contact</a>
+    </div>
+  </div>
+
+  <div class="container auth-wrap">
+    <div class="auth-banner">
+      <h2 style="font-size:28px">Manage Your Shop</h2>
+      <p class="small">Login to your Seller Dashboard to add products, manage inventory, and track sales.</p>
+
+      <div style="margin-top:18px;background:linear-gradient(90deg,#0ea5e9,#06b6d4);padding:12px;border-radius:10px;color:#fff;box-shadow:var(--soft-shadow)">
+        <div style="font-weight:700">Quick demo seller</div>
+        <div style="font-size:13px;margin-top:6px">Use <strong>vendor@demo.com</strong> / <strong>vendor123</strong>.</div>
+      </div>
+
+      <div style="margin-top:16px;color:var(--muted);font-size:13px">
+        <div>Note: New seller accounts must be approved by an Admin after registration.</div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <h2>Seller Login</h2>
+      <div id="auth-message" class="small" style="color:var(--muted);margin-bottom:12px">Enter credentials to continue</div>
+
+      <div class="form-row">
+        <input id="email" class="input" type="email" placeholder="Email">
+        <input id="password" class="input" type="password" placeholder="Password">
+      </div>
+
+      <div style="display:flex;gap:12px">
+        <button id="loginBtn" class="btn btn-primary" style="flex:1">Login</button>
+        <button id="signupToggle" class="btn btn-outline" style="flex:1">Register as Seller</button>
+      </div>
+
+      <div id="signupForm" style="display:none;margin-top:14px">
+        <div class="form-row">
+          <input id="sname" class="input" placeholder="Shop/Brand Name">
+          <input id="semail" class="input" type="email" placeholder="Email">
+          <input id="spass" class="input" type="password" placeholder="Password (min 6)">
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="createSeller" class="btn btn-primary">Register</button>
+          <button id="cancelCreate" class="btn btn-outline">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* seller auth logic (localStorage demo) */
+(function(){
+  const USERS_KEY = 'mh_users';
+  const CURR_KEY = 'mh_currentUser';
+  const loginRole = 'seller'; 
+
+  // helpers
+  function getUsers(){ return JSON.parse(localStorage.getItem(USERS_KEY) || '[]') }
+  function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)) }
+  function showMsg(msg, color='var(--muted)'){ const el=document.getElementById('auth-message'); el.style.color=color; el.textContent=msg; }
+
+  // login
+  document.getElementById('loginBtn').addEventListener('click', () => {
+    const email = document.getElementById('email').value.trim().toLowerCase();
+    const password = document.getElementById('password').value.trim();
+    if (!email || !password){ showMsg('Please enter email & password', 'var(--danger)'); return; }
+    const users = getUsers();
+    const user = users.find(u => u.email.toLowerCase() === email && u.password === password);
+    if (!user) { showMsg('Invalid credentials', 'var(--danger)'); return; }
+    
+    // Check role
+    if (user.role !== loginRole) { showMsg('Access denied — not a seller', 'var(--danger)'); return; }
+    
+    // Check approval status
+    if (user.status === 'pending') { showMsg('Account pending Admin approval.', 'var(--danger)'); return; }
+
+    // set current
+    localStorage.setItem('mh_currentUser', JSON.stringify(user));
+    showMsg('Login successful — redirecting...', 'var(--success)');
+    setTimeout(()=> window.location.href = 'seller-dashboard.html', 700);
+  });
+
+  // toggle signup
+  const signupToggle = document.getElementById('signupToggle');
+  const signupForm = document.getElementById('signupForm');
+  signupToggle.addEventListener('click', ()=> signupForm.style.display = signupForm.style.display === 'none' ? 'block' : 'none');
+  document.getElementById('cancelCreate').addEventListener('click', ()=> signupForm.style.display='none');
+
+  // create seller
+  document.getElementById('createSeller').addEventListener('click', ()=>{
+    const name = document.getElementById('sname').value.trim();
+    const email = document.getElementById('semail').value.trim().toLowerCase();
+    const pass = document.getElementById('spass').value;
+    if (!name || !email || pass.length < 6){ showMsg('Fill name, email, and password (min 6)', 'var(--danger)'); return; }
+
+    const users = getUsers();
+    if (users.some(u=>u.email === email)){ showMsg('Email already exists', 'var(--danger)'); return; }
+    const id = 'u_' + Math.random().toString(36).slice(2,9);
+    // New sellers start in 'pending' status
+    const newSeller = { id, name, email, password: pass, role:loginRole, status:'pending', createdAt: new Date().toISOString() };
+    users.push(newSeller); saveUsers(users);
+    showMsg('Registration successful. Awaiting Admin approval.', 'var(--success)');
+    // clear input and collapse
+    document.getElementById('sname').value='';document.getElementById('semail').value='';document.getElementById('spass').value='';
+    signupForm.style.display='none';
+  });
+})();
+</script>
+</body>
+</html>

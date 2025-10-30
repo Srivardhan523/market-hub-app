@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Login — MarketHub</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container header">
+    <div class="brand">
+      <div class="logo">MH</div>
+      <div>
+        <div style="font-weight:800;color:#024b6b">MarketHub Admin</div>
+        <div style="font-size:12px;color:var(--muted)">Management Access</div>
+      </div>
+    </div>
+    <div class="nav">
+      <a href="landing.html">Home</a>
+      <a href="user-login.html">Buyer Login</a>
+      <a href="seller-login.html">Seller Login</a>
+    </div>
+  </div>
+
+  <div class="container auth-wrap">
+    <div class="auth-banner">
+      <h2 style="font-size:28px">Admin Panel</h2>
+      <p class="small">Secure access to manage all products, users, and orders on MarketHub.</p>
+
+      <div style="margin-top:18px;background:linear-gradient(90deg,#0ea5e9,#06b6d4);padding:12px;border-radius:10px;color:#fff;box-shadow:var(--soft-shadow)">
+        <div style="font-weight:700">Quick demo admin</div>
+        <div style="font-size:13px;margin-top:6px">Use <strong>admin@markethub.com</strong> / <strong>Admin@123</strong>.</div>
+      </div>
+      
+      <div style="margin-top:16px;color:var(--muted);font-size:13px">
+        <div>Tip: You can use **F12** in your browser to inspect localStorage and view data.</div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <h2>Admin Login</h2>
+      <div id="auth-message" class="small" style="color:var(--muted);margin-bottom:12px">Enter credentials to continue</div>
+
+      <div class="form-row">
+        <input id="email" class="input" type="email" placeholder="Admin Email">
+        <input id="password" class="input" type="password" placeholder="Password">
+      </div>
+
+      <button id="loginBtn" class="btn btn-primary" style="width:100%">Login</button>
+    </div>
+  </div>
+
+<script>
+/* admin auth logic (localStorage demo) */
+(function(){
+  // keys
+  const USERS_KEY='mh_users', PRODUCTS_KEY='mh_products', ORDERS_KEY='mh_orders', CURR_KEY='mh_currentUser';
+  const loginRole = 'admin';
+
+  // helpers
+  function getUsers(){ return JSON.parse(localStorage.getItem(USERS_KEY) || '[]') }
+  function showMsg(msg, color='var(--muted)'){ const el=document.getElementById('auth-message'); el.style.color=color; el.textContent=msg; }
+
+  // --- START OF UPDATED SEED FUNCTION ---
+  function seed(){
+    // 1. Seed Users (Admin, User, Pending Seller, Approved Seller)
+    const u = localStorage.getItem(USERS_KEY);
+    if (!u){
+      const admin = { id: 'u_admin_1', name: 'MarketHub Admin', email: 'admin@markethub.com', password: 'Admin@123', role: 'admin', createdAt: new Date().toISOString() };
+      const sampleUser = { id:'u_demo_1', name: 'Demo Buyer', email:'user@demo.com', password:'user123', role:'user', createdAt:new Date().toISOString() };
+      // NEW SELLERS: added status property
+      const pendingSeller = { id:'u_seller_1', name: 'New Seller Demo', email:'seller@demo.com', password:'seller123', role:'seller', status:'pending', createdAt:new Date().toISOString() };
+      const approvedSeller = { id:'u_seller_2', name: 'Approved Vendor', email:'vendor@demo.com', password:'vendor123', role:'seller', status:'approved', createdAt:new Date().toISOString() };
+      
+      localStorage.setItem(USERS_KEY, JSON.stringify([admin, sampleUser, pendingSeller, approvedSeller]));
+    }
+    
+    // 2. Seed Products (Assigned to Approved Seller u_seller_2)
+    if (!localStorage.getItem(PRODUCTS_KEY)){
+      const products = [
+        // ADD 'sellerId' property to link the product to the seller
+        {id:'p1',sellerId:'u_seller_2',name:'Wireless Headphones',price:59.99,description:'Comfortable over-ear wireless headphones',imageUrl:'https://images.unsplash.com/photo-1518444026630-ec6c4b0fb3b1?q=80&w=1200&auto=format&fit=crop',category:'Electronics',stock:42},
+        {id:'p2',sellerId:'u_seller_2',name:'Classic Sneakers',price:79.00,description:'Everyday comfortable sneakers',imageUrl:'https://images.unsplash.com/photo-1528701800486-1b9d9b7c9b27?q=80&w=1200&auto=format&fit=crop',category:'Fashion',stock:62},
+        {id:'p3',sellerId:'u_seller_2',name:'Ceramic Mug',price:12.50,description:'Handmade ceramic mug',imageUrl:'https://images.unsplash.com/photo-1513883049090-d0b7439799bf?q=80&w=1200&auto=format&fit=crop',category:'Home',stock:125}
+      ];
+      localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+    }
+
+    // 3. Seed Orders (existing logic)
+    if (!localStorage.getItem(ORDERS_KEY)){
+      const now = new Date();
+      const orders = [
+        { id: 'o1001', userId: 'u_demo_1', products: [{ productId: 'p1', name: 'Wireless Headphones', price: 59.99, quantity: 1, sellerId: 'u_seller_2' }], total: 59.99, status: 'Delivered', createdAt: new Date(now.setDate(now.getDate()-3)).toISOString() },
+        { id: 'o1002', userId: 'u_demo_1', products: [{ productId: 'p3', name: 'Ceramic Mug', price: 12.50, quantity: 2, sellerId: 'u_seller_2' }], total: 25.00, status: 'Processing', createdAt: new Date(now.setDate(now.getDate()-1)).toISOString() }
+      ];
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+    }
+  }
+  seed();
+  // --- END OF UPDATED SEED FUNCTION ---
+
+  document.getElementById('loginBtn').addEventListener('click', () => {
+    const email = document.getElementById('email').value.trim().toLowerCase();
+    const password = document.getElementById('password').value.trim();
+    if (!email || !password){ showMsg('Please enter email & password', 'var(--danger)'); return; }
+    
+    const users = getUsers();
+    const admin = users.find(u => u.email.toLowerCase() === email && u.password === password && u.role === loginRole);
+    if (!admin) { showMsg('Invalid Admin credentials', 'var(--danger)'); return; }
+
+    // set current user
+    localStorage.setItem(CURR_KEY, JSON.stringify(admin));
+    showMsg('Login successful — redirecting...', 'var(--success)');
+    setTimeout(()=> window.location.href = 'admin-dashboard.html', 700);
+  });
+})();
+</script>
+</body>
+</html>

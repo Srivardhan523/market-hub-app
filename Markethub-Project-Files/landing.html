@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MarketHub — Gateway to Digital Commerce</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container header">
+    <div class="brand">
+      <div class="logo">MH</div>
+      <div>
+        <div style="font-weight:800;font-size:18px;color:#024b6b">MarketHub</div>
+        <div style="font-size:12px;color:var(--muted)">Buy • Sell • Manage</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <a href="#">Home</a>
+      <a href="#">Products</a>
+      <a href="#">About</a>
+      <a href="#">Contact</a>
+      <div class="search" role="search" title="Search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="#94a3b8" stroke-width="1.5"/></svg>
+        <input placeholder="Search products..." aria-label="Search products">
+      </div>
+      <a href="user-portal.html" style="margin-left:6px">🛒</a>
+
+      <a href="user-login.html" style="padding:8px 12px;background:linear-gradient(90deg,#06b6d4,#0ea5e9);color:#fff;border-radius:8px">Login / Sign Up</a>
+      <a href="seller-login.html" class="btn btn-outline" style="padding:8px 12px;margin-left:6px">Sell Here</a>
+      <a href="admin-login.html" class="btn btn-outline" style="padding:8px 12px;margin-left:6px">Admin Panel</a>
+      </div>
+  </div>
+
+  <div class="container hero">
+    <div class="hero-left">
+      <h1>Your Gateway to <span style="color:#06b6d4">Digital Commerce</span></h1>
+      <p>Connect buyers, sellers and administrators in one powerful platform. Experience seamless e-commerce with intuitive management tools and rich analytics.</p>
+
+      <div class="cta">
+        <button class="btn btn-primary" onclick="location.href='user-portal.html'">Shop Now ➜</button>
+        <button class="btn btn-outline" onclick="location.href='seller-login.html'">Start Selling</button>
+      </div>
+
+      <div class="features">
+        <div class="feature">✅ Secure</div>
+        <div class="feature">🚚 Fast Delivery</div>
+        <div class="feature">🌟 Top Rated</div>
+      </div>
+
+      <div class="cred">Built with ❤️ — demo project. Click **Admin Panel** to try the admin features.</div>
+    </div>
+
+    <div class="hero-card">
+      <div class="hero-image">
+        <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=4e6b0f9373a3b0a85f5a2372975aeab4" alt="ecommerce hero">
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+        <div>
+          <div style="font-weight:700">Fast, modern e-commerce</div>
+          <div style="color:var(--muted);font-size:13px">One place to manage products, orders & users.</div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <a href="admin-login.html" class="btn-outline" style="text-decoration:none">Admin</a>
+          <button class="btn btn-primary" onclick="location.href='user-portal.html'">Shop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // small enhancement: if user is logged in, quick link to appropriate dashboard
+    const current = localStorage.getItem('mh_currentUser');
+    if (current) {
+      try {
+        const u = JSON.parse(current);
+        const loginLink = document.querySelector('a[href="user-login.html"]');
+        if (loginLink) {
+          if (u.role === 'admin') {
+            loginLink.href = 'admin-dashboard.html';
+            loginLink.textContent = 'Go to Dashboard';
+          } else if (u.role === 'seller' && u.status === 'approved') {
+            loginLink.href = 'seller-dashboard.html';
+            loginLink.textContent = 'Go to Dashboard';
+          } else {
+             loginLink.href = 'user-portal.html';
+             loginLink.textContent = 'Go to Shop';
+          }
+        }
+      } catch(e){}
+    }
+  </script>
+</body>
+</html>
